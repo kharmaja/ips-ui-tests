@@ -8,3 +8,7 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Результаты локальных запусков
+.pytest_cache/
+allure-results/
