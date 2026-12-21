@@ -4,6 +4,7 @@ from uuid import uuid4
 import pytest
 from playwright.sync_api import sync_playwright
 
+from ips_ui_tests.api import PumpsClient
 from ips_ui_tests.pages.alerts import AlertsPage
 from ips_ui_tests.pages.dashboard import DashboardPage
 from ips_ui_tests.pages.settings import SettingsPage
@@ -44,20 +45,19 @@ def base_url():
 
 
 @pytest.fixture
-def dashboard(page, pump_id, base_url):
+def pumps_client(page, base_url):
+    return PumpsClient(page.request, base_url)
+
+
+@pytest.fixture
+def dashboard(page, pump_id, base_url, pumps_client):
     dashboard = DashboardPage(page, base_url)
     try:
         dashboard.open()
         dashboard.select_pump(pump_id)
         yield dashboard
     finally:
-        response = page.request.delete(
-            f"{base_url.rstrip('/')}/api/v1/pumps/{pump_id}/alerts/all",
-            timeout=10000,
-        )
-        assert response.ok, (
-            f"Не удалось очистить тревоги помпы {pump_id}: HTTP {response.status}"
-        )
+        pumps_client.clear_alerts(pump_id)
 
 
 @pytest.fixture
@@ -71,31 +71,21 @@ def alerts_page(sidebar, page):
 
 
 @pytest.fixture
-def telemetry_page(sidebar, page, base_url, pump_id):
+def telemetry_page(sidebar, page, pumps_client, pump_id):
     telemetry = TelemetryPage(page)
     try:
         sidebar.open_section("Телеметрия")
         yield telemetry
     finally:
         if telemetry.start_attempted and not telemetry.stopped:
-            response = page.request.post(
-                f"{base_url}/api/v1/pumps/{pump_id}/scenario/stop", timeout=10000
-            )
-            assert response.ok, (
-                f"Не удалось остановить сценарий помпы {pump_id}: HTTP {response.status}"
-            )
+            pumps_client.stop_scenario(pump_id)
 
 
 @pytest.fixture
-def settings_page(sidebar, page, base_url, pump_id):
-    url = f"{base_url}/api/v1/pumps/{pump_id}/settings"
-    response = page.request.get(url, timeout=10000)
-    assert response.ok, f"Не удалось получить настройки помпы: HTTP {response.status}"
-    original = response.json()
-    original.pop("range", None)
+def settings_page(sidebar, page, pumps_client, pump_id):
+    original = pumps_client.get_settings(pump_id)
     try:
         sidebar.open_section("Настройки")
         yield SettingsPage(page)
     finally:
-        restored = page.request.post(url, data=original, timeout=10000)
-        assert restored.ok, f"Не удалось восстановить настройки: HTTP {restored.status}"
+        pumps_client.restore_settings(pump_id, original)
