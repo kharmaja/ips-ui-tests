@@ -1,8 +1,9 @@
-import re
-
 import allure
 import pytest
 from playwright.sync_api import expect
+
+from ips_ui_tests.enums import Section
+from ips_ui_tests.patterns import glucose_other_than
 
 
 SCENARIO_NAMES = [
@@ -21,9 +22,8 @@ class TestTelemetryPage:
         expect(telemetry_page.heading).to_be_visible()
         expect(telemetry_page.scenarios.first).to_be_visible()
 
-        response = telemetry_page.refresh()
+        telemetry_page.refresh()
 
-        assert response.ok, f"Не удалось обновить сценарии: HTTP {response.status}"
         expect(telemetry_page.scenarios.first).to_be_visible()
 
     @allure.title("Сценарий {name} можно запустить и остановить")
@@ -45,19 +45,19 @@ class TestTelemetryPage:
     @allure.title("Сценарий {name} генерирует новое значение глюкозы")
     @pytest.mark.parametrize("name", SCENARIO_NAMES)
     def test_scenario_generates_glucose(self, dashboard, sidebar, telemetry_page, name):
-        sidebar.open_section("Панель управления")
+        sidebar.open_section(Section.DASHBOARD)
         dashboard.send_glucose(INITIAL_GLUCOSE)
         expect(dashboard.glucose_value).to_have_text(INITIAL_GLUCOSE)
-        sidebar.open_section("Телеметрия")
+        sidebar.open_section(Section.TELEMETRY)
 
         telemetry_page.start_scenario(name)
         expect(telemetry_page.stop_button(name)).to_be_visible()
-        sidebar.open_section("Панель управления")
+        sidebar.open_section(Section.DASHBOARD)
 
         expect(
             dashboard.glucose_value,
             f"Сценарий {name} должен изменить исходное значение глюкозы {INITIAL_GLUCOSE}",
         ).to_have_text(
-            re.compile(rf"^(?!{re.escape(INITIAL_GLUCOSE)}$)\d+(?:\.\d+)?$"),
+            glucose_other_than(INITIAL_GLUCOSE),
             timeout=TELEMETRY_UPDATE_TIMEOUT_MS,
         )

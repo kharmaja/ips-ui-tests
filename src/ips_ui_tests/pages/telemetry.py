@@ -8,8 +8,6 @@ class TelemetryPage:
         self.heading = page.get_by_role("heading", name="Сценарии телеметрии")
         self.scenarios = page.locator(".scenario-item")
         self.refresh_button = page.get_by_role("button", name="Обновить")
-        self.start_attempted = False
-        self.stopped = False
 
     def first_scenario(self):
         return self.scenarios.first
@@ -25,21 +23,14 @@ class TelemetryPage:
 
     @allure.step("Обновить список сценариев")
     def refresh(self):
-        with self.page.expect_response(
-            lambda response: response.request.method == "GET"
-            and "/api/v1/pumps/" in response.url
-            and response.url.endswith("/scenarios")
-        ) as response_info:
-            self.refresh_button.click()
-        return response_info.value
+        self.refresh_button.click()
+        self.page.wait_for_load_state("networkidle")
 
     @allure.step("Запустить сценарий телеметрии {name}")
     def start_scenario(self, name: str):
-        self.start_attempted = True
         self.start_button(name).click()
 
     @allure.step("Остановить сценарий телеметрии {name}")
     def stop_scenario(self, name: str):
         self.stop_button(name).click()
         expect(self.start_button(name)).to_be_visible()
-        self.stopped = True

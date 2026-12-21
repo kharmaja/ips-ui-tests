@@ -5,6 +5,7 @@ import pytest
 from playwright.sync_api import sync_playwright
 
 from ips_ui_tests.api import PumpsClient
+from ips_ui_tests.enums import Section
 from ips_ui_tests.pages.alerts import AlertsPage
 from ips_ui_tests.pages.dashboard import DashboardPage
 from ips_ui_tests.pages.settings import SettingsPage
@@ -74,18 +75,13 @@ def alerts_page(sidebar, page):
 def telemetry_page(sidebar, page, pumps_client, pump_id):
     telemetry = TelemetryPage(page)
     try:
-        sidebar.open_section("Телеметрия")
+        sidebar.open_section(Section.TELEMETRY)
         yield telemetry
     finally:
-        if telemetry.start_attempted and not telemetry.stopped:
-            pumps_client.stop_scenario(pump_id)
+        pumps_client.stop_scenario(pump_id)
 
 
 @pytest.fixture
-def settings_page(sidebar, page, pumps_client, pump_id):
-    original = pumps_client.get_settings(pump_id)
-    try:
-        sidebar.open_section("Настройки")
-        yield SettingsPage(page)
-    finally:
-        pumps_client.restore_settings(pump_id, original)
+def settings_page(sidebar, page):
+    sidebar.open_section(Section.SETTINGS)
+    return SettingsPage(page)

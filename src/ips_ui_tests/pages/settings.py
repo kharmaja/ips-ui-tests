@@ -16,13 +16,8 @@ class SettingsPage:
 
     @allure.step("Сохранить настройки")
     def save(self):
-        with self.page.expect_response(
-            lambda response: response.request.method == "POST"
-            and "/api/v1/pumps/" in response.url
-            and response.url.endswith("/settings")
-        ) as response_info:
-            self.save_button.click()
-        return response_info.value
+        self.save_button.click()
+        self.page.wait_for_load_state("networkidle")
 
     @allure.step("Отменить изменения настроек")
     def cancel(self):

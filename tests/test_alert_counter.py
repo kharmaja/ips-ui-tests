@@ -1,8 +1,8 @@
-import re
-
 import allure
 import pytest
 from playwright.sync_api import expect
+
+from ips_ui_tests.patterns import NON_ZERO_DIGIT
 
 
 @allure.epic("Симулятор помпы")
@@ -21,7 +21,7 @@ class TestAlertCounter:
         expect(
             dashboard.alerts_link,
             "У новой помпы не должно быть активных тревог",
-        ).not_to_contain_text(re.compile(r"[1-9]"))
+        ).not_to_contain_text(NON_ZERO_DIGIT)
 
         dashboard.send_glucose(value)
 
@@ -42,7 +42,7 @@ class TestAlertCounter:
         expect(
             dashboard.alerts_link,
             "У новой помпы не должно быть активных тревог",
-        ).not_to_contain_text(re.compile(r"[1-9]"))
+        ).not_to_contain_text(NON_ZERO_DIGIT)
 
         dashboard.send_glucose(value)
 
@@ -53,4 +53,4 @@ class TestAlertCounter:
         expect(
             dashboard.alerts_link,
             f"При нормальной глюкозе {value} тревога не должна появиться",
-        ).not_to_contain_text(re.compile(r"[1-9]"))
+        ).not_to_contain_text(NON_ZERO_DIGIT)

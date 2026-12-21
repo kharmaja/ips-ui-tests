@@ -3,6 +3,8 @@ import re
 import allure
 from playwright.sync_api import Page, expect
 
+from ips_ui_tests.enums import Section
+
 
 class DashboardPage:
     """Действия и элементы страницы состояния помпы."""
@@ -14,7 +16,7 @@ class DashboardPage:
         self.apply_pump = page.get_by_role("button", name="Применить")
         self.glucose_input = page.get_by_label("Значение глюкозы")
         self.send_glucose_button = page.get_by_role("button", name="Отправить")
-        self.alerts_link = page.get_by_role("link", name=re.compile("Тревоги"))
+        self.alerts_link = page.get_by_role("link", name=re.compile(Section.ALERTS))
         self.alerts_counter = self.alerts_link.locator("span").filter(
             has_text=re.compile(r"^\s*\d+\s*$")
         )

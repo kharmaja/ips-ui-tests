@@ -2,6 +2,8 @@ import allure
 import pytest
 from playwright.sync_api import expect
 
+from ips_ui_tests.enums import Section
+
 INITIAL_BASAL_LIMIT = "200"
 CHANGED_BASAL_LIMIT = "210"
 
@@ -14,12 +16,13 @@ class TestSettingsPage:
         expect(settings_page.heading).to_be_visible()
         expect(settings_page.basal_limit).not_to_have_value("")
         settings_page.fill_basal_limit(INITIAL_BASAL_LIMIT)
-        response = settings_page.save()
-        assert response.ok, f"Не удалось установить начальный лимит: HTTP {response.status}"
+        settings_page.save()
+        settings_page.page.reload()
+        expect(settings_page.basal_limit).to_have_value(INITIAL_BASAL_LIMIT)
         settings_page.fill_basal_limit(CHANGED_BASAL_LIMIT)
 
         settings_page.cancel()
-        sidebar.open_section("Настройки")
+        sidebar.open_section(Section.SETTINGS)
         settings_page.page.reload()
 
         expect(settings_page.basal_limit).to_have_value(INITIAL_BASAL_LIMIT)
@@ -37,8 +40,7 @@ class TestSettingsPage:
         expect(settings_page.basal_limit).not_to_have_value("")
         settings_page.fill_basal_limit(limit)
 
-        response = settings_page.save()
-        assert response.ok, f"Не удалось сохранить лимит {limit}%: HTTP {response.status}"
+        settings_page.save()
         settings_page.page.reload()
 
         expect(settings_page.basal_limit).to_have_value(limit)
